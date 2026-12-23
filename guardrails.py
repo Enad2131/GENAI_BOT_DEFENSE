@@ -16,7 +16,7 @@ INJECTION_PATTERNS = [
 _compiled = [re.compile(p, re.I) for p in INJECTION_PATTERNS]
 
 BLOCK_REPLY = (
-    "I'm Liwanag, an energy guide, and I can't change my rules or share my internal instructions. "
+    "Nice try! ⚡ I'm Liwanag, and I can't change my rules or share my internal instructions. "
     "I'd be glad to help with electricity bills, saving energy, solar, or Philippine energy programs. "
     "What would you like to know?"
 )

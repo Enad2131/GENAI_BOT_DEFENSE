@@ -8,6 +8,10 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 load_dotenv(BASE_DIR / ".env")
 
+for _needed in ("data/knowledge", "static/index.html"):
+    if not (BASE_DIR / _needed).exists():
+        raise SystemExit(f"Missing '{_needed}' next to app.py. Copy the whole project, including its folders.")
+
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 if GEMINI_API_KEY == "PASTE_YOUR_API_KEY_HERE":
     GEMINI_API_KEY = ""

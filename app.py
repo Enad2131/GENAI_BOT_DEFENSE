@@ -7,12 +7,13 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
@@ -110,6 +111,18 @@ STATIC = config.BASE_DIR / "static"
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 SESSIONS: dict[str, Session] = {}
 MAX_SESSIONS = 500
+RATE_LIMIT = 20  # chat messages per minute per visitor
+RECENT: dict[str, list[float]] = {}
+
+
+def too_many(visitor: str) -> bool:
+    now = time.monotonic()
+    hits = [t for t in RECENT.get(visitor, []) if now - t < 60]
+    limited = len(hits) >= RATE_LIMIT
+    if not limited:
+        hits.append(now)
+    RECENT[visitor] = hits
+    return limited
 
 
 class ChatIn(BaseModel):
@@ -128,7 +141,9 @@ def health():
 
 
 @app.post("/api/chat")
-def chat(body: ChatIn):
+def chat(body: ChatIn, request: Request):
+    if too_many(request.client.host if request.client else "unknown"):
+        raise HTTPException(429, "Too many messages. Please wait a minute.")
     sid = body.session_id or str(uuid.uuid4())
     if sid not in SESSIONS:
         if len(SESSIONS) >= MAX_SESSIONS:

@@ -21,7 +21,11 @@ PROGRAMS = json.loads((config.DATA_DIR / "programs.json").read_text(encoding="ut
 # ---------- helpers ----------
 def _num(value, name, minimum=None, maximum=None):
     try:
+        if isinstance(value, str):  # accept "6,000", "PHP 6000", "₱6,000"
+            value = re.sub(r"(?i)php|₱|,|\s", "", value)
         v = float(value)
+        if v != v or v in (float("inf"), float("-inf")):
+            raise ValueError
     except (TypeError, ValueError):
         raise ValueError(f"'{name}' must be a number")
     if minimum is not None and v < minimum:
@@ -40,22 +44,33 @@ def _find_appliance(name):
     for row in APPLIANCES:
         if row["appliance"] == name_l:
             return row
-    for row in APPLIANCES:  # substring either way (e.g. "aircon" in "air conditioner" handled below)
-        if row["appliance"] in name_l or name_l in row["appliance"]:
+    # Whole words only, so "ac" is not found inside "machine".
+    for row in APPLIANCES:
+        if re.search(rf"\b{re.escape(row['appliance'])}s?\b", name_l):
             return row
     aliases = {"aircon": "air conditioner", "ac": "air conditioner", "aircondition": "air conditioner",
                "fridge": "refrigerator", "ref": "refrigerator", "tv": "television", "fan": "electric fan",
-               "bulb": "led bulb", "light": "led bulb", "iron": "electric iron", "chest": "freezer"}
-    for tok in _tokens(name_l):
-        if tok in aliases:
-            return _find_appliance(aliases[tok])
+               "bulb": "led bulb", "led": "led bulb", "light": "led bulb", "iron": "electric iron",
+               "chest": "freezer", "incandescent": "incandescent bulb"}
+    for word in re.findall(r"[a-z]+", name_l):
+        for tok in (word, word.removesuffix("s")):
+            if tok in aliases:
+                return next(r for r in APPLIANCES if r["appliance"] == aliases[tok])
+    if len(name_l) >= 3:
+        for row in APPLIANCES:
+            if re.search(rf"\b{re.escape(name_l)}\b", row["appliance"]):
+                return row
     return None
 
 
 def _find_city(city):
     c = str(city).lower().strip()
+    if c in ("", "city"):
+        return None
     for row in SOLAR:
-        if c == row["city"].lower() or c in row["city"].lower() or row["city"].lower().split()[0] == c:
+        full = row["city"].lower()
+        base = full.removesuffix(" city")
+        if c in (full, base) or re.search(rf"\b{re.escape(base)}\b", c) or (len(c) >= 4 and full.startswith(c + " ")):
             return row
     return None
 
@@ -125,8 +140,10 @@ def solar_payback(args, session=None):
     try:
         rate, rate_note = _rate(args, session)
         profile = session.profile if session else {}
-        monthly_kwh = args.get("monthly_kwh") or profile.get("monthly_kwh")
-        bill = args.get("monthly_bill_php") or profile.get("monthly_bill_php")
+        # What the user just gave wins over what was remembered earlier.
+        monthly_kwh, bill = args.get("monthly_kwh"), args.get("monthly_bill_php")
+        if monthly_kwh in (None, "") and bill in (None, ""):
+            monthly_kwh, bill = profile.get("monthly_kwh"), profile.get("monthly_bill_php")
         assumptions = [rate_note] if rate_note else []
         if monthly_kwh in (None, "") and bill in (None, ""):
             return {"error": "Need the monthly bill in PHP or the monthly kWh. Ask the user."}
@@ -182,8 +199,10 @@ def appliance_upgrade_savings(args, session=None):
         if old in (None, "") or new in (None, ""):
             if not row:
                 return {"error": f"No typical values for '{label}'. Provide old_watts and new_watts."}
-            old, new = row["typical_watts"], row["efficient_watts"]
-            assumptions.append(f"Used dataset values: typical {old} W vs {row['efficient_type']} {new} W (approximate).")
+            # Fill in only what the user did not give.
+            old = row["typical_watts"] if old in (None, "") else old
+            new = row["efficient_watts"] if new in (None, "") else new
+            assumptions.append(f"Comparing {old} W with {new} W; values not given by you are approximate dataset values ({row['efficient_type']}).")
             if cost in (None, ""):
                 cost = row["extra_cost_php"]
                 assumptions.append(f"Assumed extra cost PHP {cost} (approximate).")
@@ -246,9 +265,9 @@ def remember_user_info(args, session=None):
     if key not in ALLOWED_PROFILE_KEYS:
         return {"error": f"Cannot store '{key}'. Allowed keys: {sorted(ALLOWED_PROFILE_KEYS)}"}
     try:
-        stored = float(value) if ALLOWED_PROFILE_KEYS[key] is float else str(value)[:120]
-    except (TypeError, ValueError):
-        return {"error": f"'{key}' must be a number"}
+        stored = _num(value, key, 0) if ALLOWED_PROFILE_KEYS[key] is float else str(value)[:120]
+    except ValueError as e:
+        return {"error": str(e)}
     if session is not None:
         session.profile[key] = stored
     return {"stored": {key: stored}}

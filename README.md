@@ -21,7 +21,7 @@ Liwanag ("light") is an AI chatbot that helps Filipino households, students, ren
 | `prompts.py`, `guardrails.py` | System prompt and input guardrails |
 | `config.py`, `.env` | Settings and your API key |
 | `static/index.html` | Web interface |
-| `tests/test_tools.py` | 26 offline tests |
+| `tests/test_tools.py` | 31 offline tests |
 
 ## Setup
 Requires Python 3.11+.
