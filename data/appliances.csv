@@ -1,0 +1,14 @@
+appliance,typical_watts,efficient_watts,efficient_type,extra_cost_php,note
+air conditioner,900,550,inverter aircon (about 1.0 hp),12000,non-inverter window/split vs inverter
+refrigerator,200,100,inverter refrigerator,8000,average running watts; compressor cycles on and off
+led bulb,9,9,already efficient,0,9 W LED about equal to a 60 W incandescent
+incandescent bulb,60,9,LED bulb,80,
+electric fan,60,35,DC-motor fan,1500,stand/ceiling fan
+television,120,60,LED TV,5000,older CRT or plasma vs modern LED
+rice cooker,500,500,no efficient alternative modeled,0,only runs while cooking/warming
+washing machine,400,300,inverter washer,6000,per wash cycle running watts
+electric iron,1000,1000,no efficient alternative modeled,0,
+laptop,50,50,no efficient alternative modeled,0,
+phone charger,10,10,no efficient alternative modeled,0,
+water dispenser,100,60,energy-saving dispenser,3000,hot/cold units run in cycles
+freezer,250,150,inverter freezer,10000,sari-sari store chest freezer

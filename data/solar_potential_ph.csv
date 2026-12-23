@@ -1,0 +1,19 @@
+city,region,peak_sun_hours,note
+Metro Manila,NCR,4.8,approximate planning value
+Quezon City,NCR,4.8,approximate planning value
+Baguio,CAR,4.4,approximate planning value
+Laoag,Ilocos Region,5.2,approximate planning value
+Tuguegarao,Cagayan Valley,5.0,approximate planning value
+Legazpi,Bicol,4.7,approximate planning value
+Puerto Princesa,MIMAROPA,5.3,approximate planning value
+Iloilo City,Western Visayas,5.0,approximate planning value
+Bacolod,Western Visayas,5.0,approximate planning value
+Cebu City,Central Visayas,5.1,approximate planning value
+Dumaguete,Central Visayas,5.1,approximate planning value
+Tacloban,Eastern Visayas,4.8,approximate planning value
+Zamboanga City,Zamboanga Peninsula,5.2,approximate planning value
+Cagayan de Oro,Northern Mindanao,5.0,approximate planning value
+Davao City,Davao Region,5.0,approximate planning value
+General Santos,SOCCSKSARGEN,5.3,approximate planning value
+Cotabato City,BARMM,5.1,approximate planning value
+Butuan,Caraga,4.8,approximate planning value
